@@ -123,6 +123,20 @@ void Foam::errorEstimators::multicomponent::update(const bool scale)
         error = max(error,  errors_[i].error());
     }
     error_ = error;
+
+    if (mesh_.foundObject<volScalarField>("betaField") and mesh_.foundObject<labelIOList>("cellLevel"))
+    {
+        const volScalarField& betaField(mesh_.lookupObject<volScalarField>("betaField"));
+        const labelIOList& cellLevel(mesh_.lookupObject<labelIOList>("cellLevel"));
+
+        // Ensure unrefinement if cellLevel is larger than betaField
+        forAll(error_, celli) 
+        {
+            if (betaField[celli] < cellLevel[celli] and error_[celli] >= 0) {
+                error_[celli] = -1.0;
+            }
+        }
+    }
 }
 
 
@@ -130,6 +144,19 @@ Foam::labelList Foam::errorEstimators::multicomponent::maxRefinement() const
 {
     maxRefinement_.resize(mesh_.nCells());
     maxRefinement_ = 0;
+
+    if (mesh_.foundObject<volScalarField>("betaField"))
+    {
+        // Info << "Use betaField for maxRefinement level" << endl;
+        const volScalarField& betaField(mesh_.lookupObject<volScalarField>("betaField"));
+        forAll(maxRefinement_, celli)
+        {
+            maxRefinement_[celli] = int(betaField[celli]);
+        }
+
+        return maxRefinement_;
+    }
+
     forAll(errors_, i)
     {
         const volScalarField& errori(errors_[i].error());
