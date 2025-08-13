@@ -41,6 +41,7 @@ solaris*Gcc*/
 SunOS*Gcc*/
 platforms/
 linux64GccDPInt32Opt
+darwin64ClangDPInt32Opt
 .clangd/
 .cache/
 
