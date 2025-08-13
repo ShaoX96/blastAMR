@@ -113,7 +113,7 @@ int main(int argc, char *argv[])
                 // Calculate absolute flux from the mapped surface velocity
                 phi = mesh.Sf() & rhoUf;
 
-                #include "correctPhi.H"
+                #include "this-correctPhi.H"
 
                 // Make the fluxes relative to the mesh-motion
                 fvc::makeRelative(phi, rho, U);
