@@ -114,7 +114,7 @@ void Foam::errorEstimators::multicomponent::update(const bool scale)
             false
         ),
         mesh_,
-        -1.0
+        dimensionedScalar(dimless, -1.0)
     );
 
     forAll(errors_, i)

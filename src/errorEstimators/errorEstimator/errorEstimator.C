@@ -77,7 +77,10 @@ Foam::volScalarField& Foam::errorEstimator::lookupOrConstructError
                 (
                     errorName,
                     mesh.time().timeName(),
-                    mesh
+                    mesh,
+                    IOobject::NO_READ,
+                    IOobject::NO_WRITE,
+                    false
                 ),
                 mesh,
                 0.0,
