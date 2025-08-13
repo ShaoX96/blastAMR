@@ -102,40 +102,51 @@ void Foam::errorEstimators::multicomponent::update(const bool scale)
         return;
     }
 
-    volScalarField error
-    (
-        IOobject
-        (
-            "error",
-            mesh_.time().timeName(),
-            mesh_,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE,
-            false
-        ),
-        mesh_,
-        dimensionedScalar(dimless, -1.0)
-    );
-
-    forAll(errors_, i)
-    {
-        errors_[i].update(scale);
-        error = max(error,  errors_[i].error());
-    }
-    error_ = error;
-
     if (mesh_.foundObject<volScalarField>("betaField") and mesh_.foundObject<labelIOList>("cellLevel"))
     {
         const volScalarField& betaField(mesh_.lookupObject<volScalarField>("betaField"));
         const labelIOList& cellLevel(mesh_.lookupObject<labelIOList>("cellLevel"));
 
-        // Ensure unrefinement if cellLevel is larger than betaField
-        forAll(error_, celli) 
+        // Setting erorr_ by directly comparing cellLevel and betaField
+        // error_ =  1 if betaField>cellLevel
+        //         = -1 if betaField<cellLevel
+        //         =  0 if equal
+
+        forAll(error_, celli)
         {
-            if (betaField[celli] < cellLevel[celli] and error_[celli] >= 0) {
+            if (betaField[celli] > cellLevel[celli]) {
+                error_[celli] = 1.0;
+            } 
+            else if (betaField[celli] < cellLevel[celli]){
                 error_[celli] = -1.0;
+            } else{
+                error_[celli] = 0.0;
             }
         }
+    }
+    else
+    {
+        volScalarField error
+        (
+            IOobject
+            (
+                "error",
+                mesh_.time().timeName(),
+                mesh_,
+                IOobject::NO_READ,
+                IOobject::NO_WRITE,
+                false
+            ),
+            mesh_,
+            dimensionedScalar(dimless, -1.0)
+        );
+
+        forAll(errors_, i)
+        {
+            errors_[i].update(scale);
+            error = max(error,  errors_[i].error());
+        }
+        error_ = error;
     }
 }
 
