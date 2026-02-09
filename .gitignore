@@ -93,3 +93,4 @@ doc/Doxygen/DTAGS
 
 # Ignore XML reports
 *.xml
+.DS_Store
