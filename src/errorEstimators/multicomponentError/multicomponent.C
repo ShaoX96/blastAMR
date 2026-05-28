@@ -108,9 +108,9 @@ void Foam::errorEstimators::multicomponent::update(const bool scale)
         const labelIOList& cellLevel(mesh_.lookupObject<labelIOList>("cellLevel"));
 
         // Setting erorr_ by directly comparing cellLevel and betaField
-        // error_ =  1 if betaField>cellLevel
-        //         = -1 if betaField<cellLevel
-        //         =  0 if equal
+        // error_ =  1 if betaField > cellLevel
+        //        = -1 if betaField < cellLevel
+        //        =  0 if betaField = cellLevel
 
         forAll(error_, celli)
         {
