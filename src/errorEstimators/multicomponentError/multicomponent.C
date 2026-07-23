@@ -83,8 +83,29 @@ Foam::errorEstimators::multicomponent::~multicomponent()
 void Foam::errorEstimators::multicomponent::read(const dictionary& dict)
 {
     PtrList<entry> errorEntries(dict.lookup("errorEstimators"));
+
+    if (errorEntries.size() != errors_.size())
+    {
+        FatalIOErrorInFunction(dict)
+            << "Changing the number of multicomponent error estimators at "
+            << "run time is not supported" << nl
+            << "Configured estimators: " << errorEntries.size() << nl
+            << "Constructed estimators: " << errors_.size()
+            << exit(FatalIOError);
+    }
+
     forAll(errors_, i)
     {
+        if (errorEntries[i].keyword() != names_[i])
+        {
+            FatalIOErrorInFunction(dict)
+                << "Changing or reordering multicomponent error estimators "
+                << "at run time is not supported" << nl
+                << "Expected estimator '" << names_[i] << "' at index " << i
+                << ", found '" << errorEntries[i].keyword() << "'"
+                << exit(FatalIOError);
+        }
+
         errors_[i].read(errorEntries[i].dict());
     }
     maxLevel_ = 0;
@@ -102,52 +123,27 @@ void Foam::errorEstimators::multicomponent::update(const bool scale)
         return;
     }
 
-    if (mesh_.foundObject<volScalarField>("betaField") and mesh_.foundObject<labelIOList>("cellLevel"))
+    volScalarField error
     {
-        const volScalarField& betaField(mesh_.lookupObject<volScalarField>("betaField"));
-        const labelIOList& cellLevel(mesh_.lookupObject<labelIOList>("cellLevel"));
-
-        // Setting erorr_ by directly comparing cellLevel and betaField
-        // error_ =  1 if betaField > cellLevel
-        //        = -1 if betaField < cellLevel
-        //        =  0 if betaField = cellLevel
-
-        forAll(error_, celli)
-        {
-            if (betaField[celli] > cellLevel[celli]) {
-                error_[celli] = 1.0;
-            } 
-            else if (betaField[celli] < cellLevel[celli]){
-                error_[celli] = -1.0;
-            } else{
-                error_[celli] = 0.0;
-            }
-        }
-    }
-    else
-    {
-        volScalarField error
+        IOobject
         (
-            IOobject
-            (
-                "error",
-                mesh_.time().timeName(),
-                mesh_,
-                IOobject::NO_READ,
-                IOobject::NO_WRITE,
-                false
-            ),
+            "error",
+            mesh_.time().timeName(),
             mesh_,
-            dimensionedScalar(dimless, -1.0)
-        );
+            IOobject::NO_READ,
+            IOobject::NO_WRITE,
+            false
+        ),
+        mesh_,
+        dimensionedScalar(dimless, -1.0)
+    };
 
-        forAll(errors_, i)
-        {
-            errors_[i].update(scale);
-            error = max(error,  errors_[i].error());
-        }
-        error_ = error;
+    forAll(errors_, i)
+    {
+        errors_[i].update(scale);
+        error = max(error, errors_[i].error());
     }
+    error_ = error;
 }
 
 
@@ -155,18 +151,6 @@ Foam::labelList Foam::errorEstimators::multicomponent::maxRefinement() const
 {
     maxRefinement_.resize(mesh_.nCells());
     maxRefinement_ = 0;
-
-    if (mesh_.foundObject<volScalarField>("betaField"))
-    {
-        // Info << "Use betaField for maxRefinement level" << endl;
-        const volScalarField& betaField(mesh_.lookupObject<volScalarField>("betaField"));
-        forAll(maxRefinement_, celli)
-        {
-            maxRefinement_[celli] = int(betaField[celli]);
-        }
-
-        return maxRefinement_;
-    }
 
     forAll(errors_, i)
     {
@@ -185,7 +169,11 @@ Foam::labelList Foam::errorEstimators::multicomponent::maxRefinement() const
                 forAll(cellCells, j)
                 {
                     label cellj = cellCells[j];
-                    maxRefinement_[cellj] = maxCellLevel[celli];
+                    maxRefinement_[cellj] = max
+                    (
+                        maxRefinement_[cellj],
+                        maxCellLevel[celli]
+                    );
                 }
 
             }

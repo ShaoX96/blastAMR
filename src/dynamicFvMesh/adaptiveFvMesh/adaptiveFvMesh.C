@@ -369,7 +369,12 @@ bool Foam::adaptiveFvMesh::firstUpdate()
 bool Foam::adaptiveFvMesh::update()
 {
     if (!firstUpdate()) return false;
-    bool changed = (refiner_->canRefine(true) || refiner_->canUnrefine(true)) && refine();
+    // The concrete refiner increments its iteration counters when it actually
+    // enters refinement/unrefinement. Keep this scheduling precheck free of
+    // side effects so each mesh-update attempt is counted exactly once.
+    bool changed =
+        (refiner_->canRefine(false) || refiner_->canUnrefine(false))
+     && refine();
     reduce(changed, orOp<bool>());
 
     return changed;
